@@ -1,0 +1,103 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Stock items stored in the shop inventory",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "buy": { "type": "number" },
+        "sell": { "type": "number" },
+        "qty": { "type": "number" },
+        "min": { "type": "number" },
+        "cat": { "type": "string" },
+        "barcode": { "type": "string" },
+        "added": { "type": "string" }
+      },
+      "required": ["id", "name", "buy", "sell", "qty"]
+    },
+    "Vente": {
+      "title": "Vente",
+      "description": "Sales transactions made in the shop",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "productId": { "type": "string" },
+        "name": { "type": "string" },
+        "qty": { "type": "number" },
+        "priceSell": { "type": "number" },
+        "priceBuy": { "type": "number" },
+        "benefit": { "type": "number" },
+        "total": { "type": "number" },
+        "date": { "type": "string" },
+        "time": { "type": "string" }
+      },
+      "required": ["id", "productId", "name", "qty", "priceSell", "total", "date"]
+    },
+    "Achat": {
+      "title": "Achat",
+      "description": "Purchase invoices from suppliers",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "supplier": { "type": "string" },
+        "invoice": { "type": "string" },
+        "total": { "type": "number" },
+        "validated": { "type": "string" }
+      },
+      "required": ["id", "date", "supplier", "total"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Order items waiting for replenishment",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "qty": { "type": "number" }
+      },
+      "required": ["id", "name", "qty"]
+    },
+    "ShopSettings": {
+      "title": "ShopSettings",
+      "description": "Settings specific to each shop instance",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string" },
+        "shopName": { "type": "string" },
+        "phone": { "type": "string" },
+        "addr": { "type": "string" },
+        "supPhone": { "type": "string" },
+        "defaultMin": { "type": "number" },
+        "currency": { "type": "string" },
+        "duplicate": { "type": "string" },
+        "confirmDel": { "type": "string" }
+      },
+      "required": ["shopId"]
+    }
+  },
+  "firestore": {
+    "/shops/{shopId}": {
+      "schema": "ShopSettings",
+      "description": "Root document for a shop"
+    },
+    "/shops/{shopId}/products/{productId}": {
+      "schema": "Product",
+      "description": "Subcollection of products inside a shop"
+    },
+    "/shops/{shopId}/ventes/{venteId}": {
+      "schema": "Vente",
+      "description": "Subcollection of sales inside a shop"
+    },
+    "/shops/{shopId}/achats/{achatId}": {
+      "schema": "Achat",
+      "description": "Subcollection of supplier purchases inside a shop"
+    },
+    "/shops/{shopId}/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Subcollection of order items inside a shop"
+    }
+  }
+}

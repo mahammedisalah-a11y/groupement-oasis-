@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Catch-all safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+    
+    // Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+
+    function isShopMember(shopId) {
+      return isSignedIn() && (
+        shopId == request.auth.uid ||
+        request.auth.token.email in get(/databases/$(database)/documents/shops/$(shopId)).data.allowedEmails ||
+        request.auth.uid in get(/databases/$(database)/documents/shops/$(shopId)).data.allowedUsers
+      );
+    }
+    
+    function isValidProduct(data) {
+      return data.id is string && data.name is string && data.name.size() > 0 && data.buy is number && data.sell is number;
+    }
+    
+    function isValidVente(data) {
+      return data.id is string && data.productId is string && data.name is string && data.qty is number && data.priceSell is number;
+    }
+    
+    function isValidAchat(data) {
+      return data.id is string && data.date is string && data.supplier is string && data.total is number;
+    }
+    
+    function isValidOrder(data) {
+      return data.id is string && data.name is string && data.qty is number;
+    }
+
+    // Shops settings and authorization mapping
+    match /shops/{shopId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && (shopId == request.auth.uid || incoming().ownerId == request.auth.uid);
+      allow update: if isSignedIn() && (shopId == request.auth.uid || existing().ownerId == request.auth.uid || request.auth.token.email in existing().allowedEmails);
+      allow delete: if isSignedIn() && (shopId == request.auth.uid || existing().ownerId == request.auth.uid);
+      
+      // Products subcollection
+      match /products/{productId} {
+        allow read: if isShopMember(shopId);
+        allow create, update: if isShopMember(shopId) && isValidProduct(incoming());
+        allow delete: if isShopMember(shopId);
+      }
+      
+      // Ventes subcollection
+      match /ventes/{venteId} {
+        allow read: if isShopMember(shopId);
+        allow create, update: if isShopMember(shopId) && isValidVente(incoming());
+        allow delete: if isShopMember(shopId);
+      }
+      
+      // Achats subcollection
+      match /achats/{achatId} {
+        allow read: if isShopMember(shopId);
+        allow create, update: if isShopMember(shopId) && isValidAchat(incoming());
+        allow delete: if isShopMember(shopId);
+      }
+      
+      // Orders subcollection
+      match /orders/{orderId} {
+        allow read: if isShopMember(shopId);
+        allow create, update: if isShopMember(shopId) && isValidOrder(incoming());
+        allow delete: if isShopMember(shopId);
+      }
+    }
+  }
+}
